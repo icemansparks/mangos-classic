@@ -450,11 +450,19 @@ void WorldSession::HandleBattlefieldPortOpcode(WorldPacket& recv_data)
                 // remove battleground queue status from BGmgr
                 queueItem.RemovePlayer(*queue, playerGuid, false);
 
-                sWorld.GetMessager().AddMessage([playerGuid, invitedTo = queueInfo.isInvitedToBgInstanceGuid, bgTypeId = bgInQueue->GetTypeId(), bgQueueTypeId, groupTeam = queueInfo.groupTeam, queueSlot, bgClientInstanceId = bgInQueue->GetClientInstanceId(), mapId = bgInQueue->GetMapId()](World* /*world*/)
+                sWorld.GetMessager().AddMessage([playerGuid, invitedTo = queueInfo.isInvitedToBgInstanceGuid, bgTypeId = bgInQueue->GetTypeId(), bgQueueTypeId, bracketId = queueInfo.bgBracketId, groupTeam = queueInfo.groupTeam, queueSlot, bgClientInstanceId = bgInQueue->GetClientInstanceId(), mapId = bgInQueue->GetMapId()](World* /*world*/)
                 {
                     Player* player = sObjectMgr.GetPlayer(playerGuid);
                     if (!player)
+                    {
+                        // logged out since accepting, or between two maps: no longer in the queue, so nothing else lowers the invited count
+                        sWorld.GetBGQueue().GetMessager().AddMessage([bgTypeId, bgQueueTypeId, bracketId, invitedTo, groupTeam](BattleGroundQueue* queue)
+                        {
+                            queue->DecreaseInvitedCount(bgTypeId, invitedTo, groupTeam);
+                            queue->ScheduleQueueUpdate(bgQueueTypeId, bgTypeId, bracketId);
+                        });
                         return;
+                    }
 
                     // resurrect the player
                     if (!player->IsAlive())

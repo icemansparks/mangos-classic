@@ -239,6 +239,7 @@ class BattleGroundQueue
         void RemoveBgFromFreeSlots(BattleGroundTypeId typeId, uint32 instanceId);
 
         void RemovePlayer(BattleGroundQueueTypeId bgQueueTypeId, ObjectGuid player, bool decreaseInvitedCount);
+        void DecreaseInvitedCount(BattleGroundTypeId bgTypeId, uint32 instanceId, Team team);
 
         BgFreeSlotQueueType& GetFreeSlotQueueItem(BattleGroundTypeId bgTypeId);
         BattleGroundInQueueInfo* GetFreeSlotInstance(BattleGroundTypeId bgTypeId, uint32 instanceId);
