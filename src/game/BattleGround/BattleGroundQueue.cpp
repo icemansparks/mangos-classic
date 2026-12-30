@@ -365,20 +365,7 @@ void BattleGroundQueueItem::RemovePlayer(BattleGroundQueue& queue, ObjectGuid gu
 
     // if invited to bg, and should decrease invited count, then do it
     if (decreaseInvitedCount && group->isInvitedToBgInstanceGuid)
-    {
-        if (BattleGroundInQueueInfo* bgInstance = queue.GetFreeSlotInstance(group->invitedBgTypeId, group->isInvitedToBgInstanceGuid))
-            bgInstance->DecreaseInvitedCount(group->groupTeam);
-        else
-        {
-            // the instance is no longer listed, e.g. it has ended: lower the count of the battleground itself
-            sWorld.GetMessager().AddMessage([instanceId = group->isInvitedToBgInstanceGuid, bgTypeId = group->invitedBgTypeId, team = group->groupTeam](World* /*world*/)
-            {
-                if (BattleGround* bg = sBattleGroundMgr.GetBattleGround(instanceId, bgTypeId))
-                    if (uint32 count = bg->GetInvitedCount(team))
-                        bg->SetInvitedCount(team, count - 1);
-            });
-        }
-    }
+        queue.DecreaseInvitedCount(group->invitedBgTypeId, group->isInvitedToBgInstanceGuid, group->groupTeam);
 
     // remove player queue info
     m_queuedPlayers.erase(itr);
@@ -1234,6 +1221,30 @@ uint32 BattleGroundQueue::CreateClientVisibleInstanceId(BattleGroundTypeId bgTyp
 void BattleGroundQueue::RemovePlayer(BattleGroundQueueTypeId bgQueueTypeId, ObjectGuid player, bool decreaseInvitedCount)
 {
     m_battleGroundQueues[bgQueueTypeId].RemovePlayer(*this, player, decreaseInvitedCount);
+}
+
+/**
+  Method that lowers the invited count of a battleground by one player who will not enter it
+
+  @param    battleground type id
+  @param    battleground instance id
+  @param    team the player was invited for
+*/
+void BattleGroundQueue::DecreaseInvitedCount(BattleGroundTypeId bgTypeId, uint32 instanceId, Team team)
+{
+    if (BattleGroundInQueueInfo* bgInstance = GetFreeSlotInstance(bgTypeId, instanceId))
+    {
+        bgInstance->DecreaseInvitedCount(team);
+        return;
+    }
+
+    // the instance is no longer listed, e.g. it has ended: lower the count of the battleground itself
+    sWorld.GetMessager().AddMessage([bgTypeId, instanceId, team](World* /*world*/)
+    {
+        if (BattleGround* bg = sBattleGroundMgr.GetBattleGround(instanceId, bgTypeId))
+            if (uint32 count = bg->GetInvitedCount(team))
+                bg->SetInvitedCount(team, count - 1);
+    });
 }
 
 void BattleGroundInQueueInfo::DecreaseInvitedCount(Team team)
