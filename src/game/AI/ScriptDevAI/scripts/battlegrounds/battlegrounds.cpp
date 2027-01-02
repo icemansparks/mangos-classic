@@ -182,6 +182,11 @@ struct FlagClickBg : public SpellScript
             case 23384: spellId = 23333; break; // Horde Flag Pickup
         }
 
+        // a flag that was taken, or that left its stand because the other flag was captured, stays in the world until its next
+        // update: a click in between must not hand it out again
+        if (spell->GetTrueCaster()->IsGameObject() && static_cast<GameObject*>(spell->GetTrueCaster())->GetLootState() == GO_JUST_DEACTIVATED)
+            return;
+
         // flagstand and flagdrop share spells
         if (spell->GetTrueCaster()->IsGameObject() && static_cast<GameObject*>(spell->GetTrueCaster())->GetGoType() == GAMEOBJECT_TYPE_FLAGDROP)
         {
