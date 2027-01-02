@@ -15,6 +15,9 @@
 #include <string>
 #include <zlib.h>
 
+// the 16-bit size in a packet's header also counts the two bytes of the opcode
+constexpr size_t MAX_ADDON_REPLY_SIZE = 0xFFFF - 2;
+
 enum CheatAction
 {
     // take no action
@@ -244,6 +247,10 @@ class NullSessionAnticheat : public SessionAnticheatInterface
                     {
                         // String, 256
                     }
+
+                    // a list too long for one reply, can't be received from real client
+                    if (Target.size() > MAX_ADDON_REPLY_SIZE)
+                        return false;
                 }
             }
             else

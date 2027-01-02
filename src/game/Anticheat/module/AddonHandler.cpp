@@ -270,6 +270,10 @@ bool SessionAnticheat::ReadAddonInfo(WorldPacket *authSession, WorldPacket &out)
 
         // never update the url
         out << static_cast<uint8>(0);
+
+        // a list too long for one reply, can't be received from real client
+        if (out.size() > MAX_ADDON_REPLY_SIZE)
+            return false;
     }
 
     return true;
