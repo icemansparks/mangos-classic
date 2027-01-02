@@ -1333,8 +1333,13 @@ void BattleGround::EventPlayerLoggedIn(Player* player)
 void BattleGround::EventPlayerLoggedOut(Player* player)
 {
     // player is correct pointer, it is checked in WorldSession::LogoutPlayer()
-    m_offlineQueue.push_back(player->GetObjectGuid());
-    m_players[player->GetObjectGuid()].offlineRemoveTime = sWorld.GetGameTime() + MAX_OFFLINE_TIME;
+    // only a participant keeps a place: who entered through gm command (goname) was never counted as invited
+    BattleGroundPlayerMap::iterator itr = m_players.find(player->GetObjectGuid());
+    if (itr != m_players.end())
+    {
+        m_offlineQueue.push_back(player->GetObjectGuid());
+        itr->second.offlineRemoveTime = sWorld.GetGameTime() + MAX_OFFLINE_TIME;
+    }
 
     if (GetStatus() == STATUS_IN_PROGRESS)
     {
